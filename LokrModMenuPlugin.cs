@@ -3,6 +3,7 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using LokrModAPI;
+using LokrModAPI.Diagnostics;
 using LokrModAPI.Input;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -19,14 +20,15 @@ namespace LokrModMenu
 		/// <summary>This plugin's display name.</summary>
 		public const string Name = "LoKR Mod Menu";
 		/// <summary>This plugin's version string.</summary>
-		public const string Version = "1.1.1";
+		public const string Version = "1.1.4";
 
 		internal static ManualLogSource Log;
 		internal static ConfigEntry<KeyCode> ToggleMenuKey;
 		internal static ConfigEntry<bool> ToggleMenuControl;
 		internal static ConfigEntry<bool> ToggleMenuShift;
 		internal static ConfigEntry<bool> ToggleMenuAlt;
-		internal static ConfigEntry<bool> AlsoToggleOnF3;
+		/// <summary>When true, bare F2 also toggles the mod menu (F3 is left for SRDebugger).</summary>
+		internal static ConfigEntry<bool> AlsoToggleOnF2;
 
 		private Harmony harmony;
 
@@ -59,13 +61,18 @@ namespace LokrModMenu
 				false,
 				"Require Alt held with the mod menu hotkey.");
 
-			AlsoToggleOnF3 = Config.Bind(
+			AlsoToggleOnF2 = Config.Bind(
 				"Hotkeys",
-				"AlsoToggleOnF3",
+				"AlsoToggleOnF2",
 				true,
-				"Also listen for bare F3 (may not reach the game on Linux unless the desktop passes function keys through).");
+				"Also listen for bare F2. F3 is reserved for SRDebugger (Ctrl+Shift+F3 opens Options).");
 
 			RegisterHotkeys();
+			ModMenuAPI.RegisterButton(
+				"dump-scene-hierarchy",
+				"Dump scene hierarchy",
+				DumpActiveScene,
+				sortOrder: 90);
 
 			SceneManager.sceneLoaded += OnSceneLoaded;
 
@@ -77,7 +84,7 @@ namespace LokrModMenu
 				Name,
 				Version,
 				DescribePrimaryBinding(),
-				AlsoToggleOnF3.Value ? " (F3 also bound)" : string.Empty));
+				AlsoToggleOnF2.Value ? " (F2 also bound)" : string.Empty));
 		}
 
 		private void OnDestroy()
@@ -93,17 +100,24 @@ namespace LokrModMenu
 		private static void RegisterHotkeys()
 		{
 			KeyBinding primary = BuildPrimaryBinding();
-			KeyBinding bareF3 = new KeyBinding(KeyCode.F3);
+			KeyBinding bareF2 = new KeyBinding(KeyCode.F2);
 
 			GameInputPoll.Register("ToggleModMenu", primary, ModMenuAPI.Toggle);
+			GameInputPoll.Unregister("ToggleModMenuF3");
 
-			if (AlsoToggleOnF3.Value && !primary.Equals(bareF3))
+			KeyBinding backQuote = new KeyBinding(KeyCode.BackQuote);
+			if (!primary.Equals(backQuote))
 			{
-				GameInputPoll.Register("ToggleModMenuF3", bareF3, ModMenuAPI.Toggle);
+				GameInputPoll.Register("ToggleModMenuBackQuote", backQuote, ModMenuAPI.Toggle);
+			}
+
+			if (AlsoToggleOnF2.Value && !primary.Equals(bareF2))
+			{
+				GameInputPoll.Register("ToggleModMenuF2", bareF2, ModMenuAPI.Toggle);
 			}
 			else
 			{
-				GameInputPoll.Unregister("ToggleModMenuF3");
+				GameInputPoll.Unregister("ToggleModMenuF2");
 			}
 		}
 
@@ -119,6 +133,12 @@ namespace LokrModMenu
 		private static string DescribePrimaryBinding()
 		{
 			return BuildPrimaryBinding().ToString();
+		}
+
+		/// <summary>Writes the live scene tree via <see cref="SceneHierarchyDumper"/> (F-keys are often stolen on Linux).</summary>
+		private static void DumpActiveScene()
+		{
+			SceneHierarchyDumper.Dump(SceneManager.GetActiveScene(), ModAPI.Config.SceneDumpPath.Value);
 		}
 	}
 }

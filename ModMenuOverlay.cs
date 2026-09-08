@@ -37,6 +37,7 @@ namespace LokrModMenu
 
 			if (IsLoadingScreenBlocking())
 			{
+				LokrModMenuPlugin.Log.LogWarning("Mod menu toggle ignored: loading/fade/transition is up.");
 				if (isOpen)
 				{
 					Close();
@@ -53,6 +54,7 @@ namespace LokrModMenu
 
 			if (ModMenuAPI.HasBlockingOverlayOpen)
 			{
+				LokrModMenuPlugin.Log.LogWarning("Mod menu toggle closed a blocking overlay instead of opening.");
 				ModMenuAPI.CloseBlockingOverlay();
 				return;
 			}

@@ -11,10 +11,12 @@ Configured in `BepInEx/config/com.lokrmodding.modmenu.cfg`:
 | Setting | Default | Purpose |
 |---------|---------|---------|
 | `Hotkeys.ToggleCharacterLab` | `BackQuote` (`` ` ``) | Primary mod menu toggle — works on Linux/Proton |
-| `Hotkeys.AlsoToggleOnF3` | `true` | Also bind bare F3 (often stolen by desktop on Linux) |
+| `Hotkeys.AlsoToggleOnF2` | `true` | Also bind bare F2. F3 is left for SRDebugger. |
 | `Hotkeys.ToggleCharacterLabControl/Shift/Alt` | `false` | Optional modifier chords |
 
 Uses **`LokrModAPI.Input.GameInputPoll`** for reliable key detection under Proton.
+The menu itself includes **Dump scene hierarchy** (writes a timestamped tree
+via `SceneHierarchyDumper`) because Ctrl+Shift+F9 is often stolen on Linux.
 
 ## Blocking overlays
 
@@ -36,5 +38,5 @@ loading content) or the `transition` / `splashScreen` scenes are up.
 ## Plugin metadata
 
 `LokrModMenuPlugin.cs`: `Guid = "com.lokrmodding.modmenu"`,
-`Name = "LoKR Mod Menu"`, `Version = "1.1.1"`,
+`Name = "LoKR Mod Menu"`, `Version = "1.1.4"`,
 `[BepInDependency(LokrModAPIPlugin.Guid)]`.
